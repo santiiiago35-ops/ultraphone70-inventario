@@ -15,10 +15,10 @@ public class ProductoDAO {
     // 1. REGISTRAR PRODUCTO
     public boolean registrarProducto(String marca, String modelo,
             String imei, double precioCompra, double precioVenta,
-            int stock, int idProveedor) {
+            int stockActual, int idProveedor) {
 
-        String sql = "INSERT INTO producto_celular "
-                + "(marca, modelo, imei, precio_compra, precio_venta, stock, id_proveedor) "
+        String sql = "INSERT INTO producto "
+                + "(marca, modelo, imei, precio_compra, precio_venta, stock_actual, id_proveedor) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = ConexionBD.obtenerConexion()) {
@@ -31,7 +31,7 @@ public class ProductoDAO {
                 ps.setString(3, imei);
                 ps.setDouble(4, precioCompra);
                 ps.setDouble(5, precioVenta);
-                ps.setInt(6, stock);
+                ps.setInt(6, stockActual);
                 ps.setInt(7, idProveedor);
 
                 return ps.executeUpdate() > 0;
@@ -43,13 +43,41 @@ public class ProductoDAO {
 
         return false;
     }
+    // 1.5. INSERTAR PRODUCTO (RECIBIENDO OBJETO Producto)
+    public boolean insertar(Producto p) {
+        String sql = "INSERT INTO producto "
+                + "(marca, modelo, imei, precio_compra, precio_venta, stock_actual, stock_minimo, id_proveedor) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection con = ConexionBD.obtenerConexion()) {
+            if (con == null) return false;
+
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, p.getMarca());
+                ps.setString(2, p.getModelo());
+                ps.setString(3, p.getImei());
+                ps.setDouble(4, p.getPrecioCompra());
+                ps.setDouble(5, p.getPrecioVenta());
+                ps.setInt(6, p.getStockActual() > 0 ? p.getStockActual() : p.getStock());
+                ps.setInt(7, p.getStockMinimo());
+                ps.setInt(8, p.getIdProveedor());
+
+                return ps.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al insertar producto: " + e.getMessage());
+        }
+        return false;
+    }
+
+
 
     // 2. CONSULTAR INVENTARIO PARA LA CONSOLA
     public void consultarInventario() {
 
         String sql = "SELECT id_celular, marca, modelo, imei, "
-                + "precio_compra, precio_venta, stock, id_proveedor "
-                + "FROM producto_celular";
+                + "precio_compra, precio_venta, stock_actual, id_proveedor "
+                + "FROM producto";
 
         try (Connection con = ConexionBD.obtenerConexion()) {
 
@@ -68,7 +96,7 @@ public class ProductoDAO {
                             + " | IMEI: " + rs.getString("imei")
                             + " | Precio compra: " + rs.getBigDecimal("precio_compra")
                             + " | Precio venta: " + rs.getBigDecimal("precio_venta")
-                            + " | Stock: " + rs.getInt("stock")
+                            + " | Stock Actual: " + rs.getInt("stock_actual")
                             + " | Proveedor: " + rs.getInt("id_proveedor")
                     );
                 }
@@ -85,8 +113,8 @@ public class ProductoDAO {
         List<Producto> productos = new ArrayList<>();
 
         String sql = "SELECT id_celular, marca, modelo, imei, "
-                + "precio_compra, precio_venta, stock, id_proveedor "
-                + "FROM producto_celular ORDER BY id_celular";
+                + "precio_compra, precio_venta, stock_actual, id_proveedor "
+                + "FROM producto ORDER BY id_celular";
 
         try (Connection con = ConexionBD.obtenerConexion()) {
 
@@ -105,7 +133,7 @@ public class ProductoDAO {
                     producto.setImei(rs.getString("imei"));
                     producto.setPrecioCompra(rs.getDouble("precio_compra"));
                     producto.setPrecioVenta(rs.getDouble("precio_venta"));
-                    producto.setStock(rs.getInt("stock"));
+                    producto.setStock(rs.getInt("stock_actual"));
                     producto.setIdProveedor(rs.getInt("id_proveedor"));
 
                     productos.add(producto);
@@ -122,7 +150,7 @@ public class ProductoDAO {
     // 4. ACTUALIZAR STOCK POR IMEI
     public boolean actualizarStockProducto(String imei, int nuevoStock) {
 
-        String sql = "UPDATE producto_celular SET stock = ? WHERE imei = ?";
+        String sql = "UPDATE producto SET stock_actual = ? WHERE imei = ?";
 
         try (Connection con = ConexionBD.obtenerConexion()) {
 
@@ -145,7 +173,7 @@ public class ProductoDAO {
     // 5. ELIMINAR PRODUCTO POR IMEI
     public boolean eliminarProducto(String imei) {
 
-        String sql = "DELETE FROM producto_celular WHERE imei = ?";
+        String sql = "DELETE FROM producto WHERE imei = ?";
 
         try (Connection con = ConexionBD.obtenerConexion()) {
 

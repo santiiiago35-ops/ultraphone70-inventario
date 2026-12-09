@@ -7,6 +7,7 @@ public class ProductoDAO {
 
     // 1. CREAR (Insertar un nuevo producto)
     public boolean registrarProducto(String marca, String modelo, String imei, double precioCompra, double precioVenta, int stockMinimo, int stockActual) {
+        int stockMinimoFinal = (stockMinimo <= 0) ? 5 : stockMinimo;
         String sql = "INSERT INTO producto (marca, modelo, imei, precio_compra, precio_venta, stock_minimo, stock_actual) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -15,7 +16,7 @@ public class ProductoDAO {
             ps.setString(3, imei);
             ps.setDouble(4, precioCompra);
             ps.setDouble(5, precioVenta);
-            ps.setInt(6, stockMinimo);
+            ps.setInt(6, stockMinimoFinal);
             ps.setInt(7, stockActual);
             ps.executeUpdate();
             System.out.println("-> Producto registrado exitosamente en el inventario.");

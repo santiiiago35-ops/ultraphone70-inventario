@@ -21,7 +21,7 @@ public class CrearAdministrador {
         }
 
         String correo = JOptionPane.showInputDialog(
-                null, "Correo del administrador:");
+                null, "Nombre de usuario / Login:");
 
         if (correo == null || correo.isBlank()) {
             return;
@@ -52,8 +52,8 @@ public class CrearAdministrador {
 
         String sql = """
             INSERT INTO usuario
-            (nombre, correo, contraseña, telefono, estado, id_rol)
-            VALUES (?, ?, ?, ?, 1, 1)
+            (nombre, contrasena, rol)
+            VALUES (?, ?, 'Administrador')
         """;
 
         try (Connection conexion = ConexionBD.obtenerConexion()) {
@@ -64,33 +64,28 @@ public class CrearAdministrador {
                 return;
             }
 
-            String consultaCorreo =
-                    "SELECT id_usuario FROM usuario WHERE correo = ?";
+            String consultaUsuario =
+                    "SELECT id_usuario FROM usuario WHERE nombre = ?";
 
             try (PreparedStatement verificar =
-                         conexion.prepareStatement(consultaCorreo)) {
+                         conexion.prepareStatement(consultaUsuario)) {
 
                 verificar.setString(1, correo.trim());
 
                 try (ResultSet resultado = verificar.executeQuery()) {
                     if (resultado.next()) {
                         JOptionPane.showMessageDialog(
-                                null, "Ese correo ya está registrado.");
+                                null, "Ese usuario ya está registrado.");
                         return;
                     }
                 }
             }
 
-            String hash = BCrypt.hashpw(
-                    clave, BCrypt.gensalt(12));
-
             try (PreparedStatement insertar =
                          conexion.prepareStatement(sql)) {
 
-                insertar.setString(1, nombre.trim());
-                insertar.setString(2, correo.trim());
-                insertar.setString(3, hash);
-                insertar.setString(4, "");
+                insertar.setString(1, correo.trim());
+                insertar.setString(2, clave.trim());
 
                 insertar.executeUpdate();
 
@@ -108,3 +103,4 @@ public class CrearAdministrador {
         }
     }
 }
+

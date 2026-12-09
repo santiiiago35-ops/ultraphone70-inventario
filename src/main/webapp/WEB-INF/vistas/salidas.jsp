@@ -51,6 +51,7 @@
                 <button type="button" class="menu-toggle" onclick="toggleSidebar()">Menú</button>
                 <span class="topbar-title">Sistema de control de inventarios</span>
                 <div class="topbar-right">
+                    <%@ include file="campana_notificaciones.jspf" %>
                     <span><strong><%= usuario.getNombre() %></strong> (<%= rol %>)</span>
                     <a href="<%= ctx %>/menu" class="btn-secondary">Menú principal</a>
                     <a href="<%= ctx %>/logout" class="btn-primary">Salir</a>
@@ -64,10 +65,19 @@
                 </div>
 
                 <%
+                    String error = (String) request.getAttribute("error");
+                    if (error != null && !error.trim().isEmpty()) {
+                %>
+                    <div class="card-panel" style="background-color: #FEE2E2; border-left: 4px solid #DC2626; margin-bottom: 16px;">
+                        <p style="font-weight:600; color:#991B1B; margin:0;"><%= error %></p>
+                    </div>
+                <% } %>
+
+                <%
                     String mensaje = (String) request.getAttribute("mensaje");
                     if (mensaje != null && !mensaje.trim().isEmpty()) {
                 %>
-                    <div class="card-panel">
+                    <div class="card-panel" style="margin-bottom: 16px;">
                         <p style="font-weight:600; color:#0284C7; margin:0;"><%= mensaje %></p>
                     </div>
                 <% } %>
@@ -79,19 +89,19 @@
                         <form method="post" action="<%= ctx %>/salidas">
                             <div class="form-grid">
                                 <div class="form-group">
-                                    <label for="producto">Producto</label>
+                                    <label for="producto">Producto (IMEI o Modelo) *</label>
                                     <input type="text" id="producto" name="producto" class="input-control"
-                                           placeholder="Ej. iPhone 15 Pro Max" required>
+                                           placeholder="Ej. Galaxy A55 o IMEI" required>
                                 </div>
 
                                 <div class="form-group">
-                                    <label for="cantidad">Cantidad</label>
+                                    <label for="cantidad">Cantidad *</label>
                                     <input type="number" id="cantidad" name="cantidad" min="1"
                                            class="input-control" required>
                                 </div>
 
                                 <div class="form-group">
-                                    <label for="motivo">Motivo</label>
+                                    <label for="motivo">Motivo *</label>
                                     <select id="motivo" name="motivo" class="select-control" required>
                                         <option value="">Selecciona un motivo</option>
                                         <option value="Venta">Venta</option>
@@ -102,8 +112,25 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label for="fecha">Fecha</label>
+                                    <label for="canal">Canal *</label>
+                                    <select id="canal" name="canal" class="select-control" required>
+                                        <option value="">Selecciona un canal</option>
+                                        <option value="Tienda física">Tienda física</option>
+                                        <option value="WhatsApp / Redes">WhatsApp / Redes</option>
+                                        <option value="Mayorista">Mayorista</option>
+                                        <option value="Interno">Interno</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="fecha">Fecha *</label>
                                     <input type="date" id="fecha" name="fecha" class="input-control" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="observaciones">Observaciones</label>
+                                    <input type="text" id="observaciones" name="observaciones" class="input-control"
+                                           placeholder="Opcional">
                                 </div>
                             </div>
 
