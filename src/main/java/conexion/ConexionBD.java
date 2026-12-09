@@ -7,7 +7,7 @@ import java.sql.SQLException;
 public class ConexionBD {
 
     private static final String URL =
-        "jdbc:mysql://localhost:3306/db_ultraphone70?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
+        "jdbc:mysql://localhost:3306/db_ultraphone70?useSSL=false&serverTimezone=America/Bogota&allowPublicKeyRetrieval=true";
 
     private static final String USUARIO =
         System.getenv("DB_USER") != null ? System.getenv("DB_USER") : "root";

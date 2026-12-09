@@ -29,9 +29,31 @@ public class KardexServlet extends HttpServlet {
             return;
         }
 
-        List<MovimientoInventario> listaMovimientos = movimientoDAO.listarMovimientos();
+        String producto = request.getParameter("producto");
+        String tipo = request.getParameter("tipo");
+        String canal = request.getParameter("canal");
+        String desde = request.getParameter("desde");
+        String hasta = request.getParameter("hasta");
+
+        List<MovimientoInventario> listaMovimientos = movimientoDAO.listarMovimientosFiltrados(producto, tipo, canal, desde, hasta);
+        
+        int totalEntradas = 0;
+        int totalSalidas = 0;
+        for (MovimientoInventario m : listaMovimientos) {
+            if ("ENTRADA".equals(m.getTipo())) {
+                totalEntradas += m.getCantidad();
+            } else if ("SALIDA".equals(m.getTipo())) {
+                totalSalidas += m.getCantidad();
+            }
+        }
+
         request.setAttribute("listaMovimientos", listaMovimientos);
+        request.setAttribute("totalEntradasKardex", totalEntradas);
+        request.setAttribute("totalSalidasKardex", totalSalidas);
+        request.setAttribute("saldoKardex", totalEntradas - totalSalidas);
+        request.setAttribute("totalRegistrosKardex", listaMovimientos.size());
 
         request.getRequestDispatcher("/WEB-INF/vistas/kardex.jsp").forward(request, response);
     }
 }
+

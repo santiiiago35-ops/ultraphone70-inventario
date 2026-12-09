@@ -4,93 +4,72 @@ package modelo;
 public class Producto {
 
     private int idCelular;
+    private String sku;
     private String marca;
     private String modelo;
     private String imei;
+    private String descripcion;
     private double precioCompra;
     private double precioVenta;
-    private int stock;
+    private int stockActual;
+    private int stockMinimo;
+    private String estado;
     private int idProveedor;
+    private int idBodega;
+    
+    private String nombreProveedor;
+    private String nombreBodega;
 
-    // Constructor vacío
     public Producto() {
     }
 
-    // Constructor con parámetros
-    public Producto(String marca, String modelo, String imei,
-                    double precioCompra, double precioVenta,
-                    int stock, int idProveedor) {
+    public int getIdCelular() { return idCelular; }
+    public void setIdCelular(int idCelular) { this.idCelular = idCelular; }
 
-        this.marca = marca;
-        this.modelo = modelo;
-        this.imei = imei;
-        this.precioCompra = precioCompra;
-        this.precioVenta = precioVenta;
-        this.stock = stock;
-        this.idProveedor = idProveedor;
-    }
+    public String getSku() { return sku; }
+    public void setSku(String sku) { this.sku = sku; }
 
-    public int getIdCelular() {
-        return idCelular;
-    }
+    public String getMarca() { return marca; }
+    public void setMarca(String marca) { this.marca = marca; }
 
-    public void setIdCelular(int idCelular) {
-        this.idCelular = idCelular;
-    }
+    public String getModelo() { return modelo; }
+    public void setModelo(String modelo) { this.modelo = modelo; }
 
-    public String getMarca() {
-        return marca;
-    }
+    public String getImei() { return imei; }
+    public void setImei(String imei) { this.imei = imei; }
 
-    public void setMarca(String marca) {
-        this.marca = marca;
-    }
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
-    public String getModelo() {
-        return modelo;
-    }
+    public double getPrecioCompra() { return precioCompra; }
+    public void setPrecioCompra(double precioCompra) { this.precioCompra = precioCompra; }
 
-    public void setModelo(String modelo) {
-        this.modelo = modelo;
-    }
+    public double getPrecioVenta() { return precioVenta; }
+    public void setPrecioVenta(double precioVenta) { this.precioVenta = precioVenta; }
 
-    public String getImei() {
-        return imei;
-    }
+    public int getStockActual() { return stockActual; }
+    public void setStockActual(int stockActual) { this.stockActual = stockActual; }
+    
+    // Métodos de compatibilidad si alguna clase llama getStock / setStock
+    public int getStock() { return stockActual; }
+    public void setStock(int stock) { this.stockActual = stock; }
 
-    public void setImei(String imei) {
-        this.imei = imei;
-    }
+    public int getStockMinimo() { return stockMinimo; }
+    public void setStockMinimo(int stockMinimo) { this.stockMinimo = stockMinimo; }
 
-    public double getPrecioCompra() {
-        return precioCompra;
-    }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
 
-    public void setPrecioCompra(double precioCompra) {
-        this.precioCompra = precioCompra;
-    }
+    public int getIdProveedor() { return idProveedor; }
+    public void setIdProveedor(int idProveedor) { this.idProveedor = idProveedor; }
 
-    public double getPrecioVenta() {
-        return precioVenta;
-    }
+    public int getIdBodega() { return idBodega; }
+    public void setIdBodega(int idBodega) { this.idBodega = idBodega; }
 
-    public void setPrecioVenta(double precioVenta) {
-        this.precioVenta = precioVenta;
-    }
+    public String getNombreProveedor() { return nombreProveedor; }
+    public void setNombreProveedor(String nombreProveedor) { this.nombreProveedor = nombreProveedor; }
 
-    public int getStock() {
-        return stock;
-    }
-
-    public void setStock(int stock) {
-        this.stock = stock;
-    }
-
-    public int getIdProveedor() {
-        return idProveedor;
-    }
-
-    public void setIdProveedor(int idProveedor) {
-        this.idProveedor = idProveedor;
-    }
+    public String getNombreBodega() { return nombreBodega; }
+    public void setNombreBodega(String nombreBodega) { this.nombreBodega = nombreBodega; }
 }
+

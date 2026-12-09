@@ -51,6 +51,7 @@
                 <button type="button" class="menu-toggle" onclick="toggleSidebar()">Menú</button>
                 <span class="topbar-title">Sistema de control de inventarios</span>
                 <div class="topbar-right">
+                    <%@ include file="campana_notificaciones.jspf" %>
                     <span><strong><%= usuario.getNombre() %></strong> (<%= rol %>)</span>
                     <a href="<%= ctx %>/menu" class="btn-secondary">Menú principal</a>
                     <a href="<%= ctx %>/logout" class="btn-primary">Salir</a>
@@ -67,8 +68,17 @@
                     String mensaje = (String) request.getAttribute("mensaje");
                     if (mensaje != null && !mensaje.trim().isEmpty()) {
                 %>
-                    <div class="card-panel">
-                        <p style="font-weight:600; color:#0284C7; margin:0;"><%= mensaje %></p>
+                    <div class="card-panel" style="background-color: #E0F2FE; border-left: 4px solid #0284C7; margin-bottom: 20px;">
+                        <p style="font-weight:600; color:#0369A1; margin:0;"><%= mensaje %></p>
+                    </div>
+                <% } %>
+
+                <%
+                    String error = (String) request.getAttribute("error");
+                    if (error != null && !error.trim().isEmpty()) {
+                %>
+                    <div class="card-panel" style="background-color: #FEE2E2; border-left: 4px solid #DC2626; margin-bottom: 20px;">
+                        <p style="font-weight:600; color:#991B1B; margin:0;"><%= error %></p>
                     </div>
                 <% } %>
 

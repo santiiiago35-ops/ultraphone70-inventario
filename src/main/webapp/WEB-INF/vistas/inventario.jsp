@@ -53,6 +53,7 @@
                 <button type="button" class="menu-toggle" onclick="toggleSidebar()">Menú</button>
                 <span class="topbar-title">Sistema de control de inventarios</span>
                 <div class="topbar-right">
+                    <%@ include file="campana_notificaciones.jspf" %>
                     <span><strong><%= usuario.getNombre() %></strong> (<%= rol %>)</span>
                     <a href="<%= ctx %>/menu" class="btn-secondary">Menú principal</a>
                     <a href="<%= ctx %>/logout" class="btn-primary">Salir</a>
@@ -69,6 +70,9 @@
                         <button type="submit" class="btn-primary">Consultar inventario</button>
                     </form>
                 </div>
+                    <% if (puedeGestionar) { %>
+                    <a href="<%= ctx %>/productos?accion=nuevo" class="btn-primary" style="margin-right: 10px; text-decoration: none; display: inline-block;">+ Crear producto</a>
+                    <% } %>
 
                 <div class="card-panel">
                     <p style="margin-bottom:8px;">

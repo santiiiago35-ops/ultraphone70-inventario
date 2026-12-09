@@ -1,5 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="modelo.Usuario" %>
+<%@ page import="modelo.MovimientoInventario" %>
+<%@ page import="java.util.List" %>
+<%@ page import="java.text.SimpleDateFormat" %>
 
 <%
     Usuario usuario = (Usuario) session.getAttribute("usuario");
@@ -11,6 +14,9 @@
 
     String rol = usuario.getNombreRol();
     String ctx = request.getContextPath();
+    
+    List<MovimientoInventario> listaMovimientos = (List<MovimientoInventario>) request.getAttribute("listaMovimientos");
+    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 %>
 
 <!DOCTYPE html>
@@ -48,6 +54,7 @@
                 <button type="button" class="menu-toggle" onclick="toggleSidebar()">Menú</button>
                 <span class="topbar-title">Sistema de control de inventarios</span>
                 <div class="topbar-right">
+                    <%@ include file="campana_notificaciones.jspf" %>
                     <span><strong><%= usuario.getNombre() %></strong> (<%= rol %>)</span>
                     <a href="<%= ctx %>/menu" class="btn-secondary">Menú principal</a>
                     <a href="<%= ctx %>/logout" class="btn-primary">Salir</a>
@@ -101,16 +108,43 @@
                                     <th>Tipo</th>
                                     <th>Producto</th>
                                     <th>Cantidad</th>
-                                    <th>Stock anterior</th>
-                                    <th>Stock actual</th>
-                                    <th>Referencia</th>
+                                    <th>Detalle / Destino</th>
+                                    <th>Observaciones</th>
+                                    <th>Usuario</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- podemos conectar aquí tu lista de movimientos desde el Servlet/DAO -->
+                                <%
+                                    if (listaMovimientos != null && !listaMovimientos.isEmpty()) {
+                                        for (MovimientoInventario m : listaMovimientos) {
+                                            String fechaStr = m.getFechaHora() != null ? sdf.format(m.getFechaHora()) : "";
+                                            String tipo = m.getTipo() != null ? m.getTipo() : "";
+                                            String badgeClass = "ENTRADA".equals(tipo) ? "color: #16A34A; font-weight:600;" : "color: #DC2626; font-weight:600;";
+                                            String productoInfo = (m.getModeloProducto() != null ? m.getModeloProducto() : "") + (m.getImeiProducto() != null ? " (IMEI: " + m.getImeiProducto() + ")" : "");
+                                            String detalle = "";
+                                            if ("ENTRADA".equals(tipo)) {
+                                                detalle = "Prov: " + (m.getProveedor() != null ? m.getProveedor() : "-") + " | Bodega: " + (m.getBodega() != null ? m.getBodega() : "-");
+                                            } else {
+                                                detalle = "Motivo: " + (m.getMotivo() != null ? m.getMotivo() : "-") + " | Canal: " + (m.getCanal() != null ? m.getCanal() : "-");
+                                            }
+                                %>
                                 <tr>
-                                    <td colspan="7">aqui queda Listo para conectar con el historial de movimientos desde la base de datos</td>
+                                    <td><%= fechaStr %></td>
+                                    <td><span style="<%= badgeClass %>"><%= tipo %></span></td>
+                                    <td><%= productoInfo %></td>
+                                    <td><strong><%= m.getCantidad() %></strong></td>
+                                    <td><%= detalle %></td>
+                                    <td><%= m.getObservaciones() != null ? m.getObservaciones() : "" %></td>
+                                    <td><%= m.getNombreUsuario() != null ? m.getNombreUsuario() : "" %></td>
                                 </tr>
+                                <%
+                                        }
+                                    } else {
+                                %>
+                                <tr>
+                                    <td colspan="7" style="text-align: center; color: #64748B; padding: 20px;">No se encontraron movimientos registrados en el Kardex.</td>
+                                </tr>
+                                <% } %>
                             </tbody>
                         </table>
                     </div>

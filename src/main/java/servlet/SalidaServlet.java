@@ -17,6 +17,10 @@ public class SalidaServlet extends HttpServlet {
 
     private final MovimientoDAO movimientoDAO = new MovimientoDAO();
 
+    private boolean puedeGestionar(String rol) {
+        return "Administrador".equals(rol) || "Empleado".equals(rol);
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -42,6 +46,12 @@ public class SalidaServlet extends HttpServlet {
 
         if (usuario == null) {
             response.sendRedirect(request.getContextPath() + "/index.jsp");
+            return;
+        }
+
+        if (!puedeGestionar(usuario.getNombreRol())) {
+            request.setAttribute("error", "Tu rol (" + usuario.getNombreRol() + ") no tiene permisos para registrar salidas.");
+            request.getRequestDispatcher("/WEB-INF/vistas/salidas.jsp").forward(request, response);
             return;
         }
 
@@ -73,7 +83,6 @@ public class SalidaServlet extends HttpServlet {
             return;
         }
 
-        // Buscar producto por IMEI o Modelo
         Producto producto = movimientoDAO.buscarProductoPorImeiOModelo(productoRef.trim());
         if (producto == null) {
             request.setAttribute("error", "La referencia o IMEI '" + productoRef + "' no existe en el inventario.");
@@ -81,14 +90,12 @@ public class SalidaServlet extends HttpServlet {
             return;
         }
 
-        // Validar stock suficiente antes de descontar
         if (producto.getStock() < cantidad) {
             request.setAttribute("error", "Stock insuficiente. Stock actual disponible para '" + producto.getModelo() + "': " + producto.getStock() + " unidad(es). No se pudo realizar la salida.");
             request.getRequestDispatcher("/WEB-INF/vistas/salidas.jsp").forward(request, response);
             return;
         }
 
-        // Registrar salida, actualizar stock y asociar canal
         boolean exito = movimientoDAO.registrarSalida(
             producto.getIdCelular(),
             cantidad,

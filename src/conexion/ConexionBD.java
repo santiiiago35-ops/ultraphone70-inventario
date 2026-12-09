@@ -6,8 +6,8 @@ import java.sql.SQLException;
 
 public class ConexionBD {
     private static final String URL = "jdbc:mysql://localhost:3306/db_ultraphone70?useSSL=false&serverTimezone=UTC";
-    private static final String USUARIO = "root";
-    private static final String CLAVE = "ADMIN"; // Escribe tu contraseña de MySQL si tienes una
+    private static final String USUARIO = "ultraphone_app";
+    private static final String CLAVE = "admin2026"; 
 
     public static Connection obtenerConexion() {
         Connection conexion = null;

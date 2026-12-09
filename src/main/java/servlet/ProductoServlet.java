@@ -1,7 +1,9 @@
 package servlet;
 
 import dao.ProductoDAO;
+import dao.ProveedorDAO;
 import modelo.Producto;
+import modelo.Proveedor;
 import modelo.Usuario;
 
 import jakarta.servlet.ServletException;
@@ -18,6 +20,7 @@ import java.util.List;
 public class ProductoServlet extends HttpServlet {
 
     private final ProductoDAO productoDAO = new ProductoDAO();
+    private final ProveedorDAO proveedorDAO = new ProveedorDAO();
 
     private Usuario obtenerUsuarioAutenticado(HttpServletRequest request,
                                              HttpServletResponse response)
@@ -43,7 +46,6 @@ public class ProductoServlet extends HttpServlet {
         return "Administrador".equals(rol) || "Empleado".equals(rol);
     }
 
-    // CONSULTAR INVENTARIO - METODO GET
     @Override
     protected void doGet(HttpServletRequest request,
                          HttpServletResponse response)
@@ -61,19 +63,47 @@ public class ProductoServlet extends HttpServlet {
             return;
         }
 
+        String accion = request.getParameter("accion");
+
+        if ("nuevo".equals(accion)) {
+            if (!puedeGestionar(rol)) {
+                request.setAttribute("mensaje",
+                        "Tu rol (" + rol + ") solo permite consultar el inventario.");
+                mostrarInventario(request, response, usuario, rol);
+                return;
+            }
+            List<Proveedor> listaProveedores = proveedorDAO.listarProveedores();
+            request.setAttribute("listaProveedores", listaProveedores);
+            request.setAttribute("usuarioActual", usuario);
+            request.setAttribute("rolUsuario", rol);
+            request.getRequestDispatcher("/WEB-INF/vistas/producto-form.jsp")
+                    .forward(request, response);
+            return;
+        }
+
+        mostrarInventario(request, response, usuario, rol);
+    }
+
+    private void mostrarInventario(HttpServletRequest request,
+                                   HttpServletResponse response,
+                                   Usuario usuario,
+                                   String rol)
+            throws ServletException, IOException {
+
         List<Producto> productos = productoDAO.listarProductos();
 
         request.setAttribute("usuarioActual", usuario);
         request.setAttribute("rolUsuario", rol);
         request.setAttribute("puedeGestionar", puedeGestionar(rol));
         request.setAttribute("productos", productos);
-        request.setAttribute("mensaje", "Inventario de celulares de UltraPhone70");
+        if (request.getAttribute("mensaje") == null) {
+            request.setAttribute("mensaje", "Inventario de celulares de UltraPhone70");
+        }
 
         request.getRequestDispatcher("/WEB-INF/vistas/inventario.jsp")
                 .forward(request, response);
     }
 
-    // PROCESAR FORMULARIOS - METODO POST
     @Override
     protected void doPost(HttpServletRequest request,
                           HttpServletResponse response)
@@ -102,6 +132,49 @@ public class ProductoServlet extends HttpServlet {
             request.setAttribute("mensaje",
                     "Tu rol (" + rol + ") solo permite consultar el inventario.");
             doGet(request, response);
+            return;
+        }
+
+        if ("guardar".equals(accion) || "crear".equals(accion)) {
+            try {
+                Producto p = new Producto();
+                p.setMarca(request.getParameter("marca"));
+                p.setModelo(request.getParameter("modelo"));
+                p.setImei(request.getParameter("imei"));
+
+                String precioCompraStr = request.getParameter("precioCompra");
+                String precioVentaStr = request.getParameter("precioVenta");
+                String stockStr = request.getParameter("stockActual");
+                if (stockStr == null || stockStr.isEmpty()) {
+                    stockStr = request.getParameter("stock");
+                }
+                String stockMinimoStr = request.getParameter("stockMinimo");
+                String proveedorStr = request.getParameter("idProveedor");
+
+                p.setPrecioCompra(precioCompraStr != null && !precioCompraStr.isEmpty()
+                        ? Double.parseDouble(precioCompraStr) : 0.0);
+                p.setPrecioVenta(precioVentaStr != null && !precioVentaStr.isEmpty()
+                        ? Double.parseDouble(precioVentaStr) : 0.0);
+                int stockVal = stockStr != null && !stockStr.isEmpty()
+                        ? Integer.parseInt(stockStr) : 0;
+                p.setStock(stockVal);
+                p.setStockActual(stockVal);
+                p.setStockMinimo(stockMinimoStr != null && !stockMinimoStr.isEmpty()
+                        ? Integer.parseInt(stockMinimoStr) : 5);
+                if (proveedorStr != null && !proveedorStr.isEmpty()) {
+                    p.setIdProveedor(Integer.parseInt(proveedorStr));
+                }
+
+                boolean guardado = productoDAO.insertar(p);
+                if (guardado) {
+                    request.setAttribute("mensaje", "Producto registrado correctamente.");
+                } else {
+                    request.setAttribute("mensaje", "No se pudo registrar el producto.");
+                }
+            } catch (Exception e) {
+                request.setAttribute("mensaje", "Error al guardar producto: " + e.getMessage());
+            }
+            mostrarInventario(request, response, usuario, rol);
             return;
         }
 

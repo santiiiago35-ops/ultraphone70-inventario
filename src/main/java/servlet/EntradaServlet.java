@@ -40,7 +40,10 @@ public class EntradaServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         Usuario usuario = (session != null) ? (Usuario) session.getAttribute("usuario") : null;
 
+        System.out.println("[EntradaServlet] doPost iniciado. Usuario en sesión: " + (usuario != null ? usuario.getNombre() : "null"));
+
         if (usuario == null) {
+            System.out.println("[EntradaServlet] Usuario nulo, redirigiendo a index.jsp");
             response.sendRedirect(request.getContextPath() + "/index.jsp");
             return;
         }
@@ -51,11 +54,13 @@ public class EntradaServlet extends HttpServlet {
         String bodega = request.getParameter("bodega");
         String observaciones = request.getParameter("observaciones");
 
+        System.out.println("[EntradaServlet] Parámetros recibidos -> proveedor: '" + proveedor + "', producto: '" + productoRef + "', cantidad: '" + cantidadStr + "', bodega: '" + bodega + "', observaciones: '" + observaciones + "'");
+
         if (proveedor == null || proveedor.trim().isEmpty() ||
             productoRef == null || productoRef.trim().isEmpty() ||
-            cantidadStr == null || cantidadStr.trim().isEmpty() ||
-            bodega == null || bodega.trim().isEmpty()) {
+            cantidadStr == null || cantidadStr.trim().isEmpty()) {
             
+            System.out.println("[EntradaServlet] Validación fallida: Campos obligatorios vacíos.");
             request.setAttribute("error", "Todos los campos obligatorios deben ser completados.");
             request.getRequestDispatcher("/WEB-INF/vistas/entradas.jsp").forward(request, response);
             return;
@@ -68,6 +73,7 @@ public class EntradaServlet extends HttpServlet {
                 throw new NumberFormatException();
             }
         } catch (NumberFormatException e) {
+            System.out.println("[EntradaServlet] Validación fallida: Cantidad inválida ('" + cantidadStr + "').");
             request.setAttribute("error", "La cantidad debe ser un número entero mayor a cero.");
             request.getRequestDispatcher("/WEB-INF/vistas/entradas.jsp").forward(request, response);
             return;
@@ -75,6 +81,8 @@ public class EntradaServlet extends HttpServlet {
 
         // Validar si el producto / referencia (IMEI o Modelo) existe en el inventario
         Producto producto = movimientoDAO.buscarProductoPorImeiOModelo(productoRef.trim());
+        System.out.println("[EntradaServlet] Búsqueda de producto por '" + productoRef + "': " + (producto != null ? "Encontrado (ID: " + producto.getIdCelular() + ", Modelo: " + producto.getModelo() + ", Stock actual: " + producto.getStockActual() + ")" : "NO ENCONTRADO"));
+
         if (producto == null) {
             request.setAttribute("error", "La referencia o IMEI '" + productoRef + "' no existe en el inventario. Por favor, cree el producto antes de registrar entradas.");
             request.getRequestDispatcher("/WEB-INF/vistas/entradas.jsp").forward(request, response);
@@ -86,13 +94,15 @@ public class EntradaServlet extends HttpServlet {
             producto.getIdCelular(),
             cantidad,
             proveedor.trim(),
-            bodega.trim(),
+            bodega != null && !bodega.trim().isEmpty() ? bodega.trim() : "Principal",
             observaciones != null ? observaciones.trim() : "",
             usuario.getIdUsuario()
         );
 
+        System.out.println("[EntradaServlet] Resultado de movimientoDAO.registrarEntrada(...): " + exito);
+
         if (exito) {
-            request.setAttribute("mensaje", "Entrada registrada exitosamente: +" + cantidad + " unidades de " + producto.getModelo() + " (Proveedor: " + proveedor + ", Bodega: " + bodega + "). Stock actualizado.");
+            request.setAttribute("mensaje", "Entrada registrada exitosamente: +" + cantidad + " unidades de " + producto.getModelo() + " (Proveedor: " + proveedor + "). Stock actualizado.");
         } else {
             request.setAttribute("error", "Ocurrió un error al registrar la entrada en la base de datos.");
         }

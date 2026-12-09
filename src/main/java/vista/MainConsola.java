@@ -12,7 +12,7 @@ public class MainConsola {
         // Datos de prueba
         String imeiPrueba = "356789012345699";
 
-        // IMPORTANTE: utiliza un ID de proveedor que exista
+        // IMPORTANTE: utilizar un ID de proveedor que exista
         // en la tabla proveedor.
         int idProveedor = 1;
 

@@ -1,0 +1,138 @@
+<%@ page import="java.util.List" %>
+<%@ page import="java.util.Map" %>
+<%
+    String ctxCampana = request.getContextPath();
+    List listaNotifCampana = (List) request.getAttribute("notificaciones");
+    Integer sinLeerCampanaObj = (Integer) request.getAttribute("sinLeer");
+    int sinLeerCampana = (sinLeerCampanaObj != null) ? sinLeerCampanaObj.intValue() : 0;
+%>
+<style>
+  .bell-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .bell-btn {
+    position: relative;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .bell-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 10px;
+    height: 10px;
+    background: #EF4444;
+    border-radius: 50%;
+    border: 2px solid #FFFFFF;
+  }
+  .bell-popover {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 44px;
+    width: 320px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    z-index: 999;
+    overflow: hidden;
+    text-align: left;
+  }
+  .bell-popover.open {
+    display: block;
+  }
+  .pop-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid #F1F5F9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pop-pill {
+    background: #FEE2E2;
+    color: #DC2626;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .pop-item {
+    padding: 11px 16px;
+    border-bottom: 1px solid #F8FAFC;
+    font-size: 13px;
+  }
+  .pop-foot {
+    padding: 10px 16px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    text-align: center;
+  }
+  .pop-foot a {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1E3A8A;
+    text-decoration: none;
+  }
+</style>
+
+<div class="bell-wrap" id="bellWrapGlobal">
+  <button type="button" class="bell-btn" onclick="toggleBellGlobal()" title="Notificaciones">
+    &#128276;
+    <% if (sinLeerCampana > 0) { %>
+      <span class="bell-badge"></span>
+    <% } %>
+  </button>
+
+  <div class="bell-popover" id="bellPopoverGlobal">
+    <div class="pop-head">
+      <strong style="font-size:14px; color:#0F172A;">Notificaciones</strong>
+      <span class="pop-pill"><%= sinLeerCampana %> nuevas</span>
+    </div>
+
+    <%
+      if (listaNotifCampana != null && !listaNotifCampana.isEmpty()) {
+        int maxPop = Math.min(listaNotifCampana.size(), 4);
+        for (int i = 0; i < maxPop; i++) {
+          Map n = (Map) listaNotifCampana.get(i);
+    %>
+      <div class="pop-item">
+        <div style="font-weight:600; color:#0F172A;"><%= n.get("mensaje") %></div>
+        <div style="font-size:11px; color:#94A3B8; margin-top:2px;"><%= n.get("tiempo") %></div>
+      </div>
+    <%
+        }
+      } else {
+    %>
+      <div class="pop-item" style="color:#64748B;">Sin alertas pendientes.</div>
+    <% } %>
+
+    <div class="pop-foot">
+      <a href="<%= ctxCampana %>/notificaciones">Ver todas las notificaciones &rarr;</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  function toggleBellGlobal() {
+    var pop = document.getElementById("bellPopoverGlobal");
+    if (pop) pop.classList.toggle("open");
+  }
+  document.addEventListener("click", function(e) {
+    var wrap = document.getElementById("bellWrapGlobal");
+    var pop = document.getElementById("bellPopoverGlobal");
+    if (wrap && pop && !wrap.contains(e.target)) {
+      pop.classList.remove("open");
+    }
+  });
+</script>

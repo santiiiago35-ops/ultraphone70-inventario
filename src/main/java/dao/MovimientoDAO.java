@@ -11,8 +11,8 @@ import java.util.List;
 public class MovimientoDAO {
 
     public Producto buscarProductoPorImeiOModelo(String criterio) {
-        String sql = "SELECT id_celular, marca, modelo, imei, precio_compra, precio_venta, stock, id_proveedor "
-                   + "FROM producto_celular WHERE imei = ? OR modelo LIKE ? LIMIT 1";
+        String sql = "SELECT id_celular, marca, modelo, imei, precio_compra, precio_venta, stock_actual, id_proveedor "
+                   + "FROM producto WHERE imei = ? OR modelo LIKE ? LIMIT 1";
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, criterio);
@@ -26,7 +26,7 @@ public class MovimientoDAO {
                     p.setImei(rs.getString("imei"));
                     p.setPrecioCompra(rs.getDouble("precio_compra"));
                     p.setPrecioVenta(rs.getDouble("precio_venta"));
-                    p.setStock(rs.getInt("stock"));
+                    p.setStockActual(rs.getInt("stock_actual"));
                     p.setIdProveedor(rs.getInt("id_proveedor"));
                     return p;
                 }
@@ -40,12 +40,17 @@ public class MovimientoDAO {
     public boolean registrarEntrada(int idCelular, int cantidad, String proveedor, String bodega, String observaciones, int idUsuario) {
         String sqlMov = "INSERT INTO movimientos_inventario (id_celular, tipo, cantidad, proveedor, bodega, observaciones, fecha_hora, id_usuario) "
                       + "VALUES (?, 'ENTRADA', ?, ?, ?, ?, NOW(), ?)";
-        String sqlStock = "UPDATE producto_celular SET stock = stock + ? WHERE id_celular = ?";
+        String sqlStock = "UPDATE producto SET stock_actual = stock_actual + ? WHERE id_celular = ?";
+
+        System.out.println("[MovimientoDAO] registrarEntrada -> idCelular: " + idCelular + ", cantidad: " + cantidad + ", proveedor: " + proveedor + ", bodega: " + bodega + ", idUsuario: " + idUsuario);
 
         Connection con = null;
         try {
             con = ConexionBD.obtenerConexion();
-            if (con == null) return false;
+            if (con == null) {
+                System.err.println("[MovimientoDAO] Error: ConexionBD.obtenerConexion() retornó null.");
+                return false;
+            }
             con.setAutoCommit(false);
 
             try (PreparedStatement psMov = con.prepareStatement(sqlMov);
@@ -57,33 +62,38 @@ public class MovimientoDAO {
                 psMov.setString(4, bodega);
                 psMov.setString(5, observaciones);
                 psMov.setInt(6, idUsuario);
-                psMov.executeUpdate();
+                int rowsMov = psMov.executeUpdate();
+                System.out.println("[MovimientoDAO] Filas insertadas en movimientos_inventario: " + rowsMov);
 
                 psStock.setInt(1, cantidad);
                 psStock.setInt(2, idCelular);
-                psStock.executeUpdate();
+                int rowsStock = psStock.executeUpdate();
+                System.out.println("[MovimientoDAO] Filas actualizadas en producto (stock): " + rowsStock);
 
                 con.commit();
+                System.out.println("[MovimientoDAO] Transacción de entrada completada con éxito (commit realizado).");
                 return true;
             } catch (SQLException ex) {
+                System.err.println("[MovimientoDAO] SQLException en bloque interno, realizando rollback: " + ex.getMessage());
                 if (con != null) con.rollback();
                 throw ex;
             }
         } catch (SQLException e) {
-            System.err.println("Error al registrar entrada: " + e.getMessage());
+            System.err.println("[MovimientoDAO] Error al registrar entrada: " + e.getMessage());
+            e.printStackTrace();
             return false;
         } finally {
             if (con != null) {
                 try { con.setAutoCommit(true); con.close(); } catch (SQLException ignored) {}
             }
-    }
         }
+    }
 
     public boolean registrarSalida(int idCelular, int cantidad, String motivo, String canal, String observaciones, int idUsuario) {
-        String sqlCheck = "SELECT stock FROM producto_celular WHERE id_celular = ?";
+        String sqlCheck = "SELECT stock_actual FROM producto WHERE id_celular = ?";
         String sqlMov = "INSERT INTO movimientos_inventario (id_celular, tipo, cantidad, motivo, canal, observaciones, fecha_hora, id_usuario) "
                       + "VALUES (?, 'SALIDA', ?, ?, ?, ?, NOW(), ?)";
-        String sqlStock = "UPDATE producto_celular SET stock = stock - ? WHERE id_celular = ?";
+        String sqlStock = "UPDATE producto SET stock_actual = stock_actual - ? WHERE id_celular = ?";
 
         Connection con = null;
         try {
@@ -96,7 +106,7 @@ public class MovimientoDAO {
                 psCheck.setInt(1, idCelular);
                 try (ResultSet rs = psCheck.executeQuery()) {
                     if (rs.next()) {
-                        stockActual = rs.getInt("stock");
+                        stockActual = rs.getInt("stock_actual");
                     } else {
                         con.rollback();
                         return false;
@@ -147,7 +157,7 @@ public class MovimientoDAO {
                    + "u.nombre AS nombre_usuario, p.imei, p.modelo "
                    + "FROM movimientos_inventario m "
                    + "JOIN usuario u ON m.id_usuario = u.id_usuario "
-                   + "JOIN producto_celular p ON m.id_celular = p.id_celular "
+                   + "JOIN producto p ON m.id_celular = p.id_celular "
                    + "ORDER BY m.fecha_hora DESC";
 
         try (Connection con = ConexionBD.obtenerConexion();
@@ -177,5 +187,74 @@ public class MovimientoDAO {
         }
         return lista;
     }
+
+    public List<MovimientoInventario> listarMovimientosFiltrados(String busqueda, String tipo, String canal, String desde, String hasta) {
+        List<MovimientoInventario> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+            "SELECT m.id_movimiento, m.id_celular, m.tipo, m.cantidad, m.proveedor, m.bodega, "
+            + "m.motivo, m.canal, m.observaciones, m.fecha_hora, m.id_usuario, "
+            + "u.nombre AS nombre_usuario, p.imei, p.modelo, p.sku "
+            + "FROM movimientos_inventario m "
+            + "JOIN usuario u ON m.id_usuario = u.id_usuario "
+            + "JOIN producto p ON m.id_celular = p.id_celular "
+            + "WHERE 1=1 "
+        );
+        List<Object> parametros = new ArrayList<>();
+
+        if (busqueda != null && !busqueda.trim().isEmpty()) {
+            sql.append("AND (p.sku LIKE ? OR p.marca LIKE ? OR p.modelo LIKE ? OR p.imei LIKE ? OR m.proveedor LIKE ? OR m.bodega LIKE ?) ");
+            String patron = "%" + busqueda.trim() + "%";
+            for (int i = 0; i < 6; i++) parametros.add(patron);
+        }
+        if (tipo != null && !tipo.trim().isEmpty() && !tipo.equals("todos")) {
+            sql.append("AND m.tipo = ? ");
+            parametros.add(tipo);
+        }
+        if (canal != null && !canal.trim().isEmpty() && !canal.equals("todos")) {
+            sql.append("AND m.canal = ? ");
+            parametros.add(canal);
+        }
+        if (desde != null && !desde.trim().isEmpty()) {
+            sql.append("AND DATE(m.fecha_hora) >= ? ");
+            parametros.add(desde);
+        }
+        if (hasta != null && !hasta.trim().isEmpty()) {
+            sql.append("AND DATE(m.fecha_hora) <= ? ");
+            parametros.add(hasta);
+        }
+
+        sql.append("ORDER BY m.fecha_hora DESC");
+
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            for (int i = 0; i < parametros.size(); i++) {
+                ps.setObject(i + 1, parametros.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    MovimientoInventario mov = new MovimientoInventario();
+                    mov.setIdMovimiento(rs.getInt("id_movimiento"));
+                    mov.setIdCelular(rs.getInt("id_celular"));
+                    mov.setTipo(rs.getString("tipo"));
+                    mov.setCantidad(rs.getInt("cantidad"));
+                    mov.setProveedor(rs.getString("proveedor"));
+                    mov.setBodega(rs.getString("bodega"));
+                    mov.setMotivo(rs.getString("motivo"));
+                    mov.setCanal(rs.getString("canal"));
+                    mov.setObservaciones(rs.getString("observaciones"));
+                    mov.setFechaHora(rs.getTimestamp("fecha_hora"));
+                    mov.setIdUsuario(rs.getInt("id_usuario"));
+                    mov.setNombreUsuario(rs.getString("nombre_usuario"));
+                    mov.setImeiProducto(rs.getString("imei"));
+                    mov.setModeloProducto(rs.getString("modelo"));
+                    lista.add(mov);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al listar movimientos filtrados: " + e.getMessage());
+        }
+        return lista;
+    }
+
 }
 
