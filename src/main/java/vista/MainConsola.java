@@ -2,6 +2,9 @@
 package vista;
 
 import dao.ProductoDAO;
+import modelo.Producto;
+
+import java.sql.SQLException;
 
 public class MainConsola {
 
@@ -23,30 +26,59 @@ public class MainConsola {
         // 1. REGISTRAR PRODUCTO
         System.out.println("\n1. REGISTRAR PRODUCTO");
 
-        boolean registrado = productoDao.registrarProducto(
-                "Samsung",
-                "Galaxy A55",
-                imeiPrueba,
-                1250000,
-                1550000,
-                8,
-                idProveedor
-        );
+        Producto nuevoProducto = new Producto();
+        nuevoProducto.setMarca("Samsung");
+        nuevoProducto.setModelo("Galaxy A55");
+        nuevoProducto.setImei(imeiPrueba);
+        nuevoProducto.setPrecioCompra(1250000.0);
+        nuevoProducto.setPrecioVenta(1550000.0);
+        nuevoProducto.setStockActual(8);
+        nuevoProducto.setStockMinimo(2);
+        nuevoProducto.setIdProveedor(idProveedor);
+
+        boolean registrado = false;
+        try {
+            registrado = productoDao.insertar(nuevoProducto);
+            if (registrado) {
+                System.out.println("Producto registrado exitosamente en la base de datos.");
+            } else {
+                System.out.println("No se pudo registrar el producto.");
+            }
+        } catch (SQLException e) {
+            System.err.println("Error de SQL al registrar producto: " + e.getMessage());
+        }
 
         // 2. CONSULTAR INVENTARIO
         System.out.println("\n2. CONSULTAR INVENTARIO");
-        productoDao.consultarInventario();
+        try {
+            productoDao.consultarInventario();
+        } catch (SQLException e) {
+            System.err.println("Error de SQL al consultar inventario: " + e.getMessage());
+        }
 
         // 3. ACTUALIZAR STOCK
         System.out.println("\n3. ACTUALIZAR STOCK");
 
         if (registrado) {
-            productoDao.actualizarStockProducto(imeiPrueba, 12);
+            try {
+                boolean actualizado = productoDao.actualizarStockProducto(imeiPrueba, 12);
+                if (actualizado) {
+                    System.out.println("Stock actualizado correctamente a 12.");
+                } else {
+                    System.out.println("No se pudo actualizar el stock.");
+                }
+            } catch (SQLException e) {
+                System.err.println("Error de SQL al actualizar stock: " + e.getMessage());
+            }
         }
 
         // 4. CONSULTAR NUEVAMENTE
         System.out.println("\n4. VERIFICAR ACTUALIZACION");
-        productoDao.consultarInventario();
+        try {
+            productoDao.consultarInventario();
+        } catch (SQLException e) {
+            System.err.println("Error de SQL al consultar inventario: " + e.getMessage());
+        }
 
         // No eliminamos el registro automáticamente.
         // Así podemos comprobarlo en MySQL Workbench.
@@ -56,3 +88,4 @@ public class MainConsola {
         System.out.println("================================");
     }
 }
+
