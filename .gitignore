@@ -2,3 +2,5 @@
 .vscode/
 *.log
 *.tmp
+
+src/main/resources/db.properties
